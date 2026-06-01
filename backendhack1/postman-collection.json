@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "NGSkillsForge - Cloudinary & Multer Test",
+    "description": "Complete test collection for Cloudinary upload and Multer file handling",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login & Get Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const jsonData = pm.response.json();",
+              "  pm.environment.set('token', jsonData.token);",
+              "  console.log('✅ Token saved:', jsonData.token);",
+              "} else {",
+              "  console.log('❌ Login failed:', pm.response.json());",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"sam@example.com\",\n  \"password\": \"placeholder\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:4000/api/auth/login",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "4000",
+          "path": ["api", "auth", "login"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Upload Assignment (Cloudinary + Multer)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "console.log('📤 Uploading file to Cloudinary via Multer...');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const status = pm.response.code;",
+              "const response = pm.response.json();",
+              "",
+              "if (status === 201) {",
+              "  console.log('✅ SUCCESS: File uploaded to Cloudinary!');",
+              "  console.log('📎 File URL:', response.assignment.fileUrl);",
+              "  console.log('🔑 Public ID:', response.assignment.publicId);",
+              "  console.log('📝 Original Name:', response.assignment.originalName);",
+              "} else if (status === 400) {",
+              "  console.log('❌ ERROR:', response.message);",
+              "  console.log('💡 Make sure: file field name is \"assignment\", format is PDF/JPG/PNG/DOC/DOCX, size < 10MB');",
+              "} else if (status === 401) {",
+              "  console.log('❌ UNAUTHORIZED: Invalid or missing token');",
+              "  console.log('💡 Run \"Login & Get Token\" request first');",
+              "} else if (status === 403) {",
+              "  console.log('❌ FORBIDDEN: Only students can upload');",
+              "} else if (status === 404) {",
+              "  console.log('❌ COURSE NOT FOUND: Invalid course ID');",
+              "} else if (status === 500) {",
+              "  console.log('❌ SERVER ERROR:', response.message);",
+              "  console.log('💡 Check if Cloudinary credentials are in .env');",
+              "} else {",
+              "  console.log('⚠️  Unexpected response:', response);",
+              "}",
+              "",
+              "pm.test('Status is 201 Created', function () {",
+              "  pm.expect(pm.response.code).to.equal(201);",
+              "});",
+              "",
+              "pm.test('Response has assignment fileUrl', function () {",
+              "  const response = pm.response.json();",
+              "  pm.expect(response.assignment.fileUrl).to.be.a('string');",
+              "  pm.expect(response.assignment.fileUrl).to.include('cloudinary');",
+              "});",
+              "",
+              "pm.test('Response has Cloudinary publicId', function () {",
+              "  const response = pm.response.json();",
+              "  pm.expect(response.assignment.publicId).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "assignment",
+              "type": "file",
+              "src": [],
+              "disabled": false
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:4000/api/course/6a08431e2034462682583ee1/assignments",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "4000",
+          "path": ["api", "course", "6a08431e2034462682583ee1", "assignments"]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
